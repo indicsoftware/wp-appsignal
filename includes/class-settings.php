@@ -130,8 +130,16 @@ final class Settings {
 			$merged['revision'] = trim( ETFA_REVISION );
 		}
 
+		if ( defined( 'ETFA_FRONTEND_ENABLED' ) ) {
+			$merged['frontend_enabled'] = (bool) ETFA_FRONTEND_ENABLED;
+		}
+
 		if ( defined( 'ETFA_FRONTEND_API_KEY' ) && is_string( ETFA_FRONTEND_API_KEY ) && '' !== trim( ETFA_FRONTEND_API_KEY ) ) {
 			$merged['frontend_api_key'] = trim( ETFA_FRONTEND_API_KEY );
+		}
+
+		if ( defined( 'ETFA_FRONTEND_TRACK_ADMIN' ) ) {
+			$merged['frontend_track_admin'] = (bool) ETFA_FRONTEND_TRACK_ADMIN;
 		}
 
 		self::$cache = $merged;
@@ -165,13 +173,15 @@ final class Settings {
 	 */
 	public static function is_constant_defined( string $key ): bool {
 		$map = array(
-			'enabled'          => 'ETFA_ENABLED',
-			'key_type'         => 'ETFA_KEY_TYPE',
-			'api_key'          => 'ETFA_API_KEY',
-			'app_name'         => 'ETFA_APP_NAME',
-			'environment'      => 'ETFA_ENVIRONMENT',
-			'revision'         => 'ETFA_REVISION',
-			'frontend_api_key' => 'ETFA_FRONTEND_API_KEY',
+			'enabled'              => 'ETFA_ENABLED',
+			'key_type'             => 'ETFA_KEY_TYPE',
+			'api_key'              => 'ETFA_API_KEY',
+			'app_name'             => 'ETFA_APP_NAME',
+			'environment'          => 'ETFA_ENVIRONMENT',
+			'revision'             => 'ETFA_REVISION',
+			'frontend_enabled'     => 'ETFA_FRONTEND_ENABLED',
+			'frontend_api_key'     => 'ETFA_FRONTEND_API_KEY',
+			'frontend_track_admin' => 'ETFA_FRONTEND_TRACK_ADMIN',
 		);
 
 		if ( ! isset( $map[ $key ] ) ) {
@@ -183,7 +193,7 @@ final class Settings {
 			return false;
 		}
 
-		if ( 'enabled' === $key ) {
+		if ( in_array( $key, array( 'enabled', 'frontend_enabled', 'frontend_track_admin' ), true ) ) {
 			return true;
 		}
 

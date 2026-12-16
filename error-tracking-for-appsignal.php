@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Error Tracking for AppSignal
  * Plugin URI:        https://github.com/indicsoftware/wp-appsignal
- * Description:       Track PHP exceptions, fatal errors, runtime warnings, and optional browser JavaScript errors in AppSignal.
- * Version:           1.0.0
+ * Description:       Track PHP exceptions, fatal errors, runtime warnings, and browser JavaScript errors, breadcrumbs, and Core Web Vitals in AppSignal.
+ * Version:           1.1.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Akshat Kedia
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ETFA_VERSION', '1.0.0' );
+define( 'ETFA_VERSION', '1.1.0' );
 define( 'ETFA_PLUGIN_FILE', __FILE__ );
 define( 'ETFA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ETFA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

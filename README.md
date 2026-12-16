@@ -10,7 +10,7 @@ Uses AppSignal's official Public Errors API (`https://appsignal-endpoint.net/err
 - **WordPress Context & Breadcrumbs**: Automatically tags AppSignal namespaces (`web`, `admin`, `ajax`, `rest`, `cron`, `cli`), low-cardinality action names, and up to 20 WordPress lifecycle/HTTP breadcrumbs.
 - **Privacy First**: Off by default until configured and enabled. Never captures raw `POST` bodies; scrubs sensitive keys (`password`, `token`, `nonce`, `secret`, `api_key`, etc.) recursively.
 - **Performance Safe**: Per-request error deduplication, configurable per-request cap, short HTTP timeouts, non-autoloaded delivery diagnostics, and automatic 2-minute circuit-breaker backoff on HTTP 401/403/429.
-- **Optional Browser JS Error Tracking**: Locally bundled vanilla JS tracker (`assets/js/frontend-tracker.js`) using a separate AppSignal Front-end API key.
+- **Browser JavaScript Monitoring (`@appsignal/browser`)**: Locally bundled `@appsignal/browser` UMD SDK (`1.0.0-beta.12`, MIT licensed, zero external CDN requests) using a dedicated AppSignal Front-end API key — captures uncaught JS errors, unhandled Promise rejections, automatic breadcrumbs, Core Web Vitals, and WordPress route templates (`browser` namespace), plus `window.etfaCaptureError()` and `window.etfaAddBreadcrumb()` helpers for themes and plugins.
 - **Settings API + `wp-config.php` Constants + WP-CLI**.
 
 ## Installation & Configuration via WordPress Admin UI
@@ -22,7 +22,7 @@ Uses AppSignal's official Public Errors API (`https://appsignal-endpoint.net/err
    - **Connection & Authentication**: Toggle **Enable PHP Error Tracking**, select **Organization Push API Key** or **App-level / Front-end API Key**, enter your API key (stored masked, never echoed back in HTML), and set **Application Name**, **Environment**, and optional **Deployment Revision**.
    - **PHP Error Capture**: Choose which severities to capture (uncaught exceptions, fatal errors, warnings, notices, deprecations, `wp_mail()` failures), set **Max Errors Per Request**, and add **Ignored Error Patterns**.
    - **Privacy & Context**: Customize **Scrubbed Parameter Keys**, toggle **User Context** (non-PII user ID & primary role only), and toggle **WordPress Breadcrumbs**.
-   - **Browser JavaScript Error Tracking (Optional)**: Enable the locally bundled JS tracker, enter a dedicated **Front-end API Key**, choose whether to track `wp-admin` JS errors, and cap errors per page view.
+   - **Browser JavaScript Error Tracking (Optional)**: Enable the locally bundled `@appsignal/browser` SDK, enter a dedicated **Front-end API Key**, choose whether to track `wp-admin` JS errors, and cap errors per page view. Note that `@appsignal/browser` stores a random visitor ID in `localStorage` between visits, which your site's privacy policy should mention.
 5. Click **Save Changes**, then click **Send Test Error to AppSignal** in the **Verify Connection** card to confirm AppSignal accepts reports from your site.
 
 ## Configuration via `wp-config.php` (Optional Overrides)
@@ -37,8 +37,10 @@ define( 'ETFA_APP_NAME', 'My WordPress Site' );
 define( 'ETFA_ENVIRONMENT', wp_get_environment_type() );
 define( 'ETFA_REVISION', 'a1b2c3d4' );
 
-// Optional dedicated key for browser JavaScript error tracking:
+// Optional dedicated configuration for browser JavaScript monitoring (@appsignal/browser):
+define( 'ETFA_FRONTEND_ENABLED', true );
 define( 'ETFA_FRONTEND_API_KEY', 'your-appsignal-frontend-api-key' );
+define( 'ETFA_FRONTEND_TRACK_ADMIN', false );
 ```
 
 ## Developer PHP API
@@ -82,6 +84,25 @@ if ( function_exists( 'etfa_capture_message' ) ) {
 - `etfa_frontend_tracker_config( array $config ): array`
 - `do_action( 'etfa_capture_exception', Throwable $e, array $context )`
 - `do_action( 'etfa_add_breadcrumb', string $category, string $action, string $message, array $metadata )`
+
+## Developer JavaScript API (Themes & Plugins)
+
+When Browser JavaScript Monitoring is enabled, the plugin exposes safe helpers (and the global `window.AppsignalBrowser` SDK) so themes and plugins can report caught errors without bundling `@appsignal/browser` themselves:
+
+```js
+fetch( '/wp-json/wp/v2/posts' )
+	.then( ( res ) => res.json() )
+	.catch( ( error ) => {
+		if ( typeof window.etfaCaptureError === 'function' ) {
+			window.etfaCaptureError( error, { component: 'posts-filter' } );
+		}
+	} );
+
+// Record a manual browser breadcrumb:
+if ( typeof window.etfaAddBreadcrumb === 'function' ) {
+	window.etfaAddBreadcrumb( 'ui', 'Applied archive filters', { page: 2 } );
+}
+```
 
 ## Content Security Policy (CSP)
 

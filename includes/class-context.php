@@ -109,6 +109,65 @@ final class Context {
 	}
 
 	/**
+	 * Determines a normalized path-style route template for AppSignal Browser monitoring.
+	 *
+	 * Grouping browser errors and Web Vitals by route template prevents high-cardinality
+	 * URLs (such as individual posts or pages) from splitting metrics across thousands of routes.
+	 */
+	public static function route_template(): string {
+		if ( function_exists( 'is_admin' ) && is_admin() ) {
+			if ( function_exists( 'get_current_screen' ) ) {
+				$screen = get_current_screen();
+				if ( $screen && ! empty( $screen->id ) ) {
+					return '/wp-admin/' . sanitize_key( $screen->id );
+				}
+			}
+
+			global $pagenow;
+			$page = is_string( $pagenow ) && '' !== $pagenow ? sanitize_file_name( $pagenow ) : 'index.php';
+			return '/wp-admin/' . $page;
+		}
+
+		if ( function_exists( 'is_singular' ) && did_action( 'wp' ) > 0 ) {
+			if ( is_front_page() ) {
+				return '/';
+			}
+			if ( is_home() ) {
+				return '/blog';
+			}
+			if ( is_singular() ) {
+				$post_type = get_post_type();
+				return '/singular/' . ( is_string( $post_type ) && '' !== $post_type ? sanitize_key( $post_type ) : 'post' );
+			}
+			if ( is_search() ) {
+				return '/search';
+			}
+			if ( is_404() ) {
+				return '/404';
+			}
+			if ( is_tax() || is_category() || is_tag() ) {
+				$term = get_queried_object();
+				$tax  = ( is_object( $term ) && ! empty( $term->taxonomy ) && is_string( $term->taxonomy ) )
+					? sanitize_key( $term->taxonomy )
+					: 'taxonomy';
+				return '/taxonomy/' . $tax;
+			}
+			if ( is_post_type_archive() ) {
+				$post_type = get_query_var( 'post_type' );
+				if ( is_array( $post_type ) ) {
+					$post_type = reset( $post_type );
+				}
+				return '/archive/' . ( is_string( $post_type ) && '' !== $post_type ? sanitize_key( $post_type ) : 'post' );
+			}
+			if ( is_archive() ) {
+				return '/archive';
+			}
+		}
+
+		return self::request_path();
+	}
+
+	/**
 	 * Builds runtime environment key-value metadata for AppSignal.
 	 *
 	 * @return array<string, string>

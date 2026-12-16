@@ -350,14 +350,14 @@ final class Settings_Page {
 
 		add_settings_field(
 			'etfa_frontend_enabled',
-			__( 'Enable Browser JS Tracking', 'error-tracking-for-appsignal' ),
+			__( 'Enable Browser JS Monitoring', 'error-tracking-for-appsignal' ),
 			array( $this, 'render_checkbox_field' ),
 			self::PAGE_SLUG,
 			'etfa_frontend_section',
 			array(
 				'key'         => 'frontend_enabled',
-				'label'       => __( 'Load the locally bundled JavaScript error tracker in visitor browsers', 'error-tracking-for-appsignal' ),
-				'description' => __( 'Requires a dedicated AppSignal Front-end API key below. Never uses your server Push API key.', 'error-tracking-for-appsignal' ),
+				'label'       => __( 'Load the locally bundled @appsignal/browser SDK in visitor browsers', 'error-tracking-for-appsignal' ),
+				'description' => __( 'Collects uncaught JS errors, automatic breadcrumbs, and Core Web Vitals using your Front-end API key below. Never uses your server Push API key. Note: @appsignal/browser stores a random visitor ID in localStorage between visits, which your privacy notice should mention.', 'error-tracking-for-appsignal' ),
 			)
 		);
 
@@ -583,7 +583,7 @@ final class Settings_Page {
 	 * Frontend JS section intro text.
 	 */
 	public function render_frontend_section_intro(): void {
-		echo '<p>' . esc_html__( 'Optionally capture uncaught JavaScript errors and unhandled Promise rejections in visitor browsers using a locally bundled script. If your site uses a Content-Security-Policy header, allow https://appsignal-endpoint.net in connect-src.', 'error-tracking-for-appsignal' ) . '</p>';
+		echo '<p>' . esc_html__( 'Optionally capture browser JavaScript errors, unhandled Promise rejections, automatic breadcrumbs, and Core Web Vitals using the locally bundled @appsignal/browser SDK (browser namespace). May also be configured via ETFA_FRONTEND_ENABLED, ETFA_FRONTEND_API_KEY, and ETFA_FRONTEND_TRACK_ADMIN in wp-config.php. If your site uses a Content-Security-Policy header, allow https://appsignal-endpoint.net in connect-src.', 'error-tracking-for-appsignal' ) . '</p>';
 	}
 
 	/**
@@ -736,8 +736,13 @@ final class Settings_Page {
 			<?php echo esc_html( $args['label'] ); ?>
 		</label>
 		<?php
-		if ( $is_constant && 'enabled' === $key ) {
-			$this->render_constant_badge( 'ETFA_ENABLED' );
+		$constant_map = array(
+			'enabled'              => 'ETFA_ENABLED',
+			'frontend_enabled'     => 'ETFA_FRONTEND_ENABLED',
+			'frontend_track_admin' => 'ETFA_FRONTEND_TRACK_ADMIN',
+		);
+		if ( $is_constant && isset( $constant_map[ $key ] ) ) {
+			$this->render_constant_badge( $constant_map[ $key ] );
 		}
 		if ( '' !== $description ) :
 			?>
