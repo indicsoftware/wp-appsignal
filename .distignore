@@ -1,0 +1,11 @@
+/.git
+/.gitignore
+/.distignore
+/composer.json
+/composer.lock
+/phpstan.neon.dist
+/phpcs.xml.dist
+/README.md
+/tests
+/vendor
+/node_modules

@@ -1,0 +1,20 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 6
+	paths:
+		- error-tracking-for-appsignal.php
+		- uninstall.php
+		- includes/
+	excludePaths:
+		- vendor/
+		- tests/
+	bootstrapFiles:
+		- error-tracking-for-appsignal.php
+	ignoreErrors:
+		# Optional wp-config.php constants defined by site administrators.
+		- '#Constant ETFA_(ENABLED|KEY_TYPE|API_KEY|APP_NAME|ENVIRONMENT|REVISION|FRONTEND_API_KEY) not found\.#'
+		# Optional WP-CLI runtime class checked via class_exists('WP_CLI').
+		- '#Class WP_CLI not found\.#'
+		- '#Call to static method (add_command|line|success|error)\(\) on an unknown class WP_CLI\.#'

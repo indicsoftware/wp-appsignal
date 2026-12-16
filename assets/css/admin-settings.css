@@ -1,0 +1,86 @@
+/**
+ * Admin settings screen styling for Error Tracking for AppSignal.
+ */
+
+.etfa-settings-wrap .etfa-status-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 16px;
+	margin: 16px 0 24px;
+	max-width: 1000px;
+}
+
+.etfa-settings-wrap .etfa-card {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	padding: 16px 20px;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.etfa-settings-wrap .etfa-card h2 {
+	margin-top: 0;
+	font-size: 1.1em;
+}
+
+.etfa-settings-wrap .etfa-status-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.etfa-settings-wrap .etfa-status-list li {
+	margin-bottom: 8px;
+}
+
+.etfa-settings-wrap .etfa-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 3px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.etfa-settings-wrap .etfa-badge-active {
+	background: #edfaef;
+	color: #005c12;
+	border: 1px solid #00a32a;
+}
+
+.etfa-settings-wrap .etfa-badge-inactive {
+	background: #f0f0f1;
+	color: #50575e;
+	border: 1px solid #c3c4c7;
+}
+
+.etfa-settings-wrap .etfa-constant-badge {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 2px 8px;
+	background: #f0f6fc;
+	border: 1px solid #72aee6;
+	border-radius: 3px;
+	color: #135e96;
+	font-size: 12px;
+}
+
+.etfa-settings-wrap .etfa-checkbox-row {
+	display: block;
+	margin-bottom: 8px;
+}
+
+.etfa-settings-wrap .etfa-inline-checkbox {
+	display: inline-block;
+	margin-left: 10px;
+}
+
+.etfa-settings-wrap .etfa-last-delivery {
+	margin-top: 12px;
+	margin-bottom: 0;
+	color: #50575e;
+	font-size: 13px;
+}
+
+.etfa-settings-wrap .etfa-test-result {
+	margin-top: 12px;
+}
