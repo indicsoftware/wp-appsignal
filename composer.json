@@ -1,5 +1,5 @@
 {
-	"name": "akshatkedia/error-tracking-for-appsignal",
+	"name": "indicsoftware/error-tracking-for-appsignal",
 	"description": "Error tracking plugin for WordPress integrating with AppSignal.",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
