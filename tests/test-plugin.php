@@ -46,7 +46,7 @@ function etfa_assert( bool $condition, string $label ): void {
 }
 
 // 1. Verify plugin constants and activation defaults.
-etfa_assert( defined( 'ETFA_VERSION' ) && '1.0.0' === ETFA_VERSION, 'ETFA_VERSION is defined as 1.0.0' );
+etfa_assert( defined( 'ETFA_VERSION' ) && '1.1.0' === ETFA_VERSION, 'ETFA_VERSION is defined as 1.1.0' );
 etfa_assert( false === Settings::is_php_tracking_ready(), 'PHP error tracking is disabled by default (Guideline 7)' );
 etfa_assert( false === Settings::is_frontend_tracking_ready(), 'Browser JS tracking is disabled by default (Guideline 7)' );
 
@@ -208,13 +208,16 @@ etfa_assert( false === $res_401['sent'] && 401 === $res_401['status_code'], 'HTT
 etfa_assert( false !== get_transient( ETFA_CIRCUIT_BREAKER_TRANSIENT ), 'HTTP 401 opens circuit breaker transient' );
 etfa_assert( false === $res_blocked['sent'] && 0 === $res_blocked['status_code'], 'Circuit breaker blocks subsequent calls without HTTP request' );
 
-// 7. Verify Frontend Tracker enqueues locally bundled script with dedicated Front-end key (not server key).
+// 7. Verify Frontend Tracker enqueues locally bundled @appsignal/browser SDK and initializer with dedicated Front-end key (not server key).
 $frontend = new Frontend_Tracker();
 $frontend->enqueue_tracker();
-etfa_assert( wp_script_is( Frontend_Tracker::SCRIPT_HANDLE, 'enqueued' ), 'Frontend tracker script is enqueued when enabled' );
+etfa_assert( wp_script_is( Frontend_Tracker::SDK_HANDLE, 'enqueued' ), '@appsignal/browser UMD SDK script is enqueued when enabled' );
+etfa_assert( wp_script_is( Frontend_Tracker::SCRIPT_HANDLE, 'enqueued' ), 'Frontend tracker initializer script is enqueued when enabled' );
 $inline_scripts = wp_scripts()->get_data( Frontend_Tracker::SCRIPT_HANDLE, 'before' );
 $inline_joined  = is_array( $inline_scripts ) ? implode( "\n", $inline_scripts ) : '';
 etfa_assert( false !== strpos( $inline_joined, 'fe-public-key-987654' ), 'Frontend inline config contains dedicated Front-end API key' );
+etfa_assert( false !== strpos( $inline_joined, 'https:\/\/appsignal-endpoint.net' ) || false !== strpos( $inline_joined, 'https://appsignal-endpoint.net' ), 'Frontend inline config sets AppSignal Browser ingestion endpoint' );
+etfa_assert( false !== strpos( $inline_joined, '"routeTemplate"' ), 'Frontend inline config includes normalized routeTemplate' );
 etfa_assert( false === strpos( $inline_joined, 'org-secret-push-key-123456' ), 'Frontend inline config NEVER exposes server Push API key' );
 
 // 7b. Verify Settings API registration and admin page render without notices for admin user.

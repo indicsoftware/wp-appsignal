@@ -1,179 +1,175 @@
 /**
- * Browser JavaScript error tracker for Error Tracking for AppSignal.
+ * Browser JavaScript monitoring initializer for Error Tracking for AppSignal.
  *
- * Captures uncaught window errors and unhandled promise rejections and posts
- * structured payloads directly to AppSignal's Public Errors Endpoint using
- * a dedicated Front-end API key.
+ * Initializes the locally bundled @appsignal/browser UMD SDK (window.AppsignalBrowser)
+ * for uncaught errors, unhandled Promise rejections, automatic breadcrumbs, and
+ * Core Web Vitals, and exposes lightweight helpers for themes and plugins.
  *
  * @package ErrorTrackingForAppSignal
  */
 
-( function ( window, document ) {
+( function ( window ) {
 	'use strict';
 
 	var config = window.etfaFrontendConfig;
-	if ( ! config || typeof config.endpoint !== 'string' || ! config.endpoint ) {
+	var sdk = window.AppsignalBrowser;
+
+	/**
+	 * Safely normalizes an unknown thrown value into an Error instance.
+	 *
+	 * @param {*} value Caught error or message.
+	 * @return {Error} Normalized Error object.
+	 */
+	function toError( value ) {
+		if ( value instanceof Error ) {
+			return value;
+		}
+		if ( typeof value === 'string' && value.length > 0 ) {
+			return new Error( value );
+		}
+		if ( value && typeof value === 'object' && typeof value.message === 'string' ) {
+			var wrapped = new Error( value.message );
+			if ( typeof value.name === 'string' && value.name.length > 0 ) {
+				wrapped.name = value.name;
+			}
+			return wrapped;
+		}
+		return new Error( 'Unknown browser error' );
+	}
+
+	// Always expose safe no-op helpers so themes/plugins can call them unconditionally.
+	window.etfaCaptureError = function () {};
+	window.etfaAddBreadcrumb = function () {};
+
+	if (
+		! config ||
+		typeof config.key !== 'string' ||
+		! config.key ||
+		! sdk ||
+		typeof sdk.init !== 'function'
+	) {
 		return;
 	}
 
 	var sentCount = 0;
-	var maxErrors = typeof config.maxErrors === 'number' && config.maxErrors > 0 ? config.maxErrors : 5;
-	var seenFingerprints = Object.create( null );
-	var breadcrumbs = [];
+	var maxErrors =
+		typeof config.maxErrors === 'number' && config.maxErrors > 0 ? config.maxErrors : 5;
+	var ignoredPatterns = Array.isArray( config.ignoredPatterns )
+		? config.ignoredPatterns
+				.map( function ( pattern ) {
+					return typeof pattern === 'string' ? pattern.toLowerCase().trim() : '';
+				} )
+				.filter( function ( pattern ) {
+					return pattern.length > 0;
+				} )
+		: [];
 
 	/**
-	 * Records a bounded breadcrumb in memory.
+	 * Checks whether an incoming error matches any configured ignore pattern.
 	 *
-	 * @param {string} category Breadcrumb category.
-	 * @param {string} action   Short action label.
-	 * @param {string} message  Optional detail.
+	 * @param {Object} event IncomingError object from @appsignal/browser.
+	 * @return {boolean} True when the error should be dropped.
 	 */
-	function addBreadcrumb( category, action, message ) {
-		breadcrumbs.push( {
-			timestamp: Math.floor( Date.now() / 1000 ),
-			category: String( category || 'browser' ).slice( 0, 50 ),
-			action: String( action || 'event' ).slice( 0, 100 ),
-			message: String( message || '' ).slice( 0, 250 ),
-			metadata: {},
-		} );
-
-		if ( breadcrumbs.length > 20 ) {
-			breadcrumbs.shift();
-		}
-	}
-
-	/**
-	 * Parses a JS stack string into clean lines.
-	 *
-	 * @param {string} stack Stack trace string.
-	 * @return {string[]} Array of stack lines.
-	 */
-	function parseStack( stack ) {
-		if ( typeof stack !== 'string' || ! stack ) {
-			return [];
+	function isIgnored( event ) {
+		if ( ignoredPatterns.length === 0 || ! event ) {
+			return false;
 		}
 
-		return stack
-			.split( /\r?\n/ )
-			.map( function ( line ) {
-				return line.trim();
-			} )
-			.filter( function ( line ) {
-				return line.length > 0;
-			} )
-			.slice( 0, 50 );
-	}
+		var haystack = [
+			event.error_class || '',
+			event.message || '',
+			event.filename || '',
+			event.stack || '',
+		]
+			.join( '\n' )
+			.toLowerCase();
 
-	/**
-	 * Sends a formatted error payload to AppSignal's Public Errors Endpoint.
-	 *
-	 * @param {string}   name      Error class/name.
-	 * @param {string}   message   Error message.
-	 * @param {string[]} backtrace Stack trace lines.
-	 */
-	function sendError( name, message, backtrace ) {
-		if ( sentCount >= maxErrors ) {
-			return;
-		}
-
-		var safeName = String( name || 'Error' ).slice( 0, 200 );
-		var safeMessage = String( message || 'Unknown browser error' ).slice( 0, 2000 );
-		var firstLine = backtrace && backtrace.length > 0 ? backtrace[ 0 ] : '';
-		var fingerprint = safeName + '|' + safeMessage + '|' + firstLine;
-
-		if ( seenFingerprints[ fingerprint ] ) {
-			return;
-		}
-
-		seenFingerprints[ fingerprint ] = true;
-		sentCount += 1;
-
-		var payload = {
-			timestamp: Math.floor( Date.now() / 1000 ),
-			namespace: String( config.namespace || 'frontend' ),
-			action: String( config.action || window.location.pathname || '/' ),
-			language: 'javascript',
-			error: {
-				name: safeName,
-				message: safeMessage,
-				backtrace: Array.isArray( backtrace ) ? backtrace : [],
-			},
-			environment: {
-				agent: String( window.navigator && window.navigator.userAgent ? window.navigator.userAgent : '' ).slice( 0, 300 ),
-				path: String( window.location && window.location.pathname ? window.location.pathname : '/' ).slice( 0, 200 ),
-				origin: String( window.location && window.location.origin ? window.location.origin : '' ).slice( 0, 200 ),
-			},
-			tags: config.tags && typeof config.tags === 'object' ? config.tags : {},
-			breadcrumbs: breadcrumbs.slice(),
-		};
-
-		if ( typeof config.revision === 'string' && config.revision.length > 0 ) {
-			payload.revision = config.revision;
-		}
-
-		if ( typeof window.fetch === 'function' ) {
-			try {
-				window.fetch( config.endpoint, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-					},
-					body: JSON.stringify( payload ),
-					keepalive: true,
-					mode: 'cors',
-					credentials: 'omit',
-				} ).catch( function () {
-					// Fail silently so error reporting never causes recursive errors.
-				} );
-			} catch ( _err ) {
-				// Ignore transport errors.
+		for ( var i = 0; i < ignoredPatterns.length; i += 1 ) {
+			if ( haystack.indexOf( ignoredPatterns[ i ] ) !== -1 ) {
+				return true;
 			}
 		}
+
+		return false;
 	}
 
-	addBreadcrumb( 'navigation', 'pageview', window.location ? window.location.pathname : '/' );
+	var initOptions = {
+		key: config.key,
+		endpoint:
+			typeof config.endpoint === 'string' && config.endpoint.length > 0
+				? config.endpoint
+				: 'https://appsignal-endpoint.net',
+		active: true,
+		beforeError: function ( event ) {
+			if ( sentCount >= maxErrors ) {
+				return null;
+			}
+			if ( isIgnored( event ) ) {
+				return null;
+			}
+			sentCount += 1;
+			return event;
+		},
+	};
 
-	document.addEventListener( 'visibilitychange', function () {
-		addBreadcrumb( 'lifecycle', 'visibilitychange', document.visibilityState || '' );
-	} );
+	if ( typeof config.appVersion === 'string' && config.appVersion.length > 0 ) {
+		initOptions.appVersion = config.appVersion;
+	}
 
-	window.addEventListener( 'error', function ( event ) {
-		if ( ! event ) {
-			return;
+	if ( config.user && typeof config.user === 'object' && typeof config.user.id === 'string' ) {
+		initOptions.user = {
+			id: config.user.id,
+		};
+	}
+
+	try {
+		sdk.init( initOptions );
+
+		if (
+			typeof sdk.setRouteTemplate === 'function' &&
+			typeof config.routeTemplate === 'string' &&
+			config.routeTemplate.length > 0
+		) {
+			sdk.setRouteTemplate( config.routeTemplate );
 		}
 
-		var err = event.error;
-		var name = err && err.name ? err.name : 'Error';
-		var message = ( err && err.message ) || event.message || 'Uncaught script error';
-		var backtrace = err && err.stack ? parseStack( err.stack ) : [];
-
-		if ( backtrace.length === 0 && event.filename ) {
-			backtrace.push( event.filename + ':' + ( event.lineno || 0 ) + ':' + ( event.colno || 0 ) );
+		if (
+			typeof sdk.setTags === 'function' &&
+			config.tags &&
+			typeof config.tags === 'object'
+		) {
+			sdk.setTags( config.tags );
 		}
 
-		sendError( name, message, backtrace );
-	} );
+		window.etfaCaptureError = function ( error, context ) {
+			if ( typeof sdk.captureError !== 'function' ) {
+				return;
+			}
+			try {
+				sdk.captureError(
+					toError( error ),
+					context && typeof context === 'object' ? context : undefined
+				);
+			} catch ( _err ) {
+				// Never throw from error reporting.
+			}
+		};
 
-	window.addEventListener( 'unhandledrejection', function ( event ) {
-		if ( ! event ) {
-			return;
-		}
-
-		var reason = event.reason;
-		var name = 'UnhandledRejection';
-		var message = 'Unhandled Promise rejection';
-		var backtrace = [];
-
-		if ( reason instanceof Error ) {
-			name = reason.name || name;
-			message = reason.message || message;
-			backtrace = parseStack( reason.stack );
-		} else if ( typeof reason === 'string' ) {
-			message = reason;
-		} else if ( reason && typeof reason === 'object' && typeof reason.message === 'string' ) {
-			message = reason.message;
-		}
-
-		sendError( name, message, backtrace );
-	} );
-} )( window, document );
+		window.etfaAddBreadcrumb = function ( category, message, data ) {
+			if ( typeof sdk.addBreadcrumb !== 'function' ) {
+				return;
+			}
+			try {
+				sdk.addBreadcrumb( {
+					category: String( category || 'wordpress' ),
+					message: String( message || '' ),
+					data: data && typeof data === 'object' ? data : undefined,
+				} );
+			} catch ( _err ) {
+				// Never throw from breadcrumb recording.
+			}
+		};
+	} catch ( _err ) {
+		// Fail silently so monitoring initialization never disrupts the page.
+	}
+} )( window );
