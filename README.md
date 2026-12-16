@@ -13,9 +13,21 @@ Uses AppSignal's official Public Errors API (`https://appsignal-endpoint.net/err
 - **Optional Browser JS Error Tracking**: Locally bundled vanilla JS tracker (`assets/js/frontend-tracker.js`) using a separate AppSignal Front-end API key.
 - **Settings API + `wp-config.php` Constants + WP-CLI**.
 
-## Configuration via `wp-config.php`
+## Installation & Configuration via WordPress Admin UI
 
-For Bedrock, CI/CD, or immutable environments, define constants in `wp-config.php` (these override database values):
+1. Download or clone this repository into `wp-content/plugins/error-tracking-for-appsignal`.
+2. Activate **Error Tracking for AppSignal** in **Plugins → Installed Plugins**.
+3. Open **Settings → AppSignal** (or click the **Settings** action link on the Plugins screen).
+4. Configure the plugin directly in the WordPress Admin UI:
+   - **Connection & Authentication**: Toggle **Enable PHP Error Tracking**, select **Organization Push API Key** or **App-level / Front-end API Key**, enter your API key (stored masked, never echoed back in HTML), and set **Application Name**, **Environment**, and optional **Deployment Revision**.
+   - **PHP Error Capture**: Choose which severities to capture (uncaught exceptions, fatal errors, warnings, notices, deprecations, `wp_mail()` failures), set **Max Errors Per Request**, and add **Ignored Error Patterns**.
+   - **Privacy & Context**: Customize **Scrubbed Parameter Keys**, toggle **User Context** (non-PII user ID & primary role only), and toggle **WordPress Breadcrumbs**.
+   - **Browser JavaScript Error Tracking (Optional)**: Enable the locally bundled JS tracker, enter a dedicated **Front-end API Key**, choose whether to track `wp-admin` JS errors, and cap errors per page view.
+5. Click **Save Changes**, then click **Send Test Error to AppSignal** in the **Verify Connection** card to confirm AppSignal accepts reports from your site.
+
+## Configuration via `wp-config.php` (Optional Overrides)
+
+For Bedrock, CI/CD, or immutable environments, you can optionally define constants in `wp-config.php`. Any constant defined here overrides the database setting and displays as locked in **Settings → AppSignal**:
 
 ```php
 define( 'ETFA_ENABLED', true );
